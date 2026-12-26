@@ -93,6 +93,10 @@ Windows 11 x64(빌드 22000 이상)와 Codex를 사용할 수 있는 계정으�
 
 **업데이트** — CodexHp는 시작할 때와 매주 GitHub에서 새 버전을 확인합니다. 다운로드와 설치는 사용자가 직접 진행합니다.
 
+## 피드백
+
+작은 불편이나 개선 아이디어도 [GitHub Issues](https://github.com/netics01/CodexHp/issues)에 편하게 남겨 주세요. 제가 직접 읽고 하나씩 개선해 나가겠습니다.
+
 ## 프로젝트 정보
 
 CodexHp는 초기 단계의 비공식 프로젝트입니다. OpenAI나 Anthropic과 제휴·보증·지원 관계가 없습니다. 공개되지 않은 엔드포인트와 앱 파일에 의존하므로 ChatGPT, Codex, Claude 또는 Windows가 바뀌면 일부 기능이 영향을 받을 수 있습니다.
@@ -113,4 +117,4 @@ pwsh -NoProfile -File .\scripts\Verify-Core.ps1
 
 </details>
 
-[변경 이력](CHANGELOG.md) · [문제 신고 및 아이디어 제안](https://github.com/netics01/CodexHp/issues) · [Apache License 2.0](LICENSE)
+[변경 이력](CHANGELOG.md) · [Apache License 2.0](LICENSE)

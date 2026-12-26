@@ -93,6 +93,10 @@ You need Windows 11 x64 (build 22000 or later) and the ChatGPT desktop app signe
 
 **Updates** — CodexHp checks GitHub at startup and weekly. You choose when to download and install a new version.
 
+## Feedback
+
+Have a suggestion or a small frustration? [Let me know on GitHub Issues](https://github.com/netics01/CodexHp/issues). I read every issue and work through fixes and improvements one by one.
+
 ## Project information
 
 CodexHp is an unofficial, early-stage project with no affiliation, endorsement or support from OpenAI or Anthropic. It relies on non-public endpoints and app files. Changes to ChatGPT, Codex, Claude or Windows may affect functionality.
@@ -113,4 +117,4 @@ To build the installer, install Inno Setup 6 and run `pwsh -NoProfile -File .\sc
 
 </details>
 
-[Changelog](CHANGELOG.md) · [Report an issue or suggest an idea](https://github.com/netics01/CodexHp/issues) · [Apache License 2.0](LICENSE)
+[Changelog](CHANGELOG.md) · [Apache License 2.0](LICENSE)

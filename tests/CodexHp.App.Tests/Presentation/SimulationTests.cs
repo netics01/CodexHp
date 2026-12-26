@@ -123,6 +123,19 @@ public sealed class SimulationTests
     }
 
     [Fact]
+    public void Sample_graph_keeps_recent_activity_when_resized_and_scrolls_without_repeating_short_loops()
+    {
+        var session = new SimulationSession(1_000_000);
+        var initial = session.CreateState(80).TokenBuckets;
+        Assert.Equal(initial.TakeLast(37), session.CreateState(37).TokenBuckets);
+
+        session.Clock.Advance(TimeSpan.FromSeconds(16 * TokenGraphViewport.BucketSeconds));
+        var advanced = session.CreateState(80).TokenBuckets;
+        Assert.NotEqual(initial, advanced);
+        Assert.Equal(initial.Skip(16), advanced.Take(64));
+    }
+
+    [Fact]
     public void Advancing_time_changes_expiry_reset_and_graph_then_restart_restores_them()
     {
         var session = new SimulationSession(1_000_000);

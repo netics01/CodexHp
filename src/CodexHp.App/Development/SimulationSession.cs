@@ -94,6 +94,7 @@ internal sealed class SimulationSession
     ];
 
 
+    private static readonly int[] SampleActivity = CreateSampleActivity();
     private long scenarioStart;
     internal SimulationClock Clock { get; }
     internal SimulationPreset Preset { get; private set; } = Presets[0];
@@ -150,12 +151,37 @@ internal sealed class SimulationSession
                 ["Requests", "Conversations", "File uploads", "Search", "Connectors", "Image generation"])).ToArray()
             : [new("APIs", ["Responses", "Images"]), new("Codex", ["CLI", "Codex Web"])];
         var offset = (this.Clock.Now - this.scenarioStart) / (TokenGraphViewport.BucketSeconds * 1000L);
-        int[] pattern = [0, 0, 240, 780, 1600, 1100, 450, 0, 90, 310, 920, 2100, 800, 0, 0, 130];
-        var buckets = Enumerable.Range(0, Math.Max(1, bucketCount)).Select(i => pattern[(int)((i + offset) % pattern.Length)]).ToArray();
+        var buckets = new int[Math.Max(1, bucketCount)];
+        // Anchor the latest sample to the clock so resizing only changes how far back we look.
+        var start = (int)((offset - buckets.Length) % SampleActivity.Length);
+        if (start < 0) start += SampleActivity.Length;
+        for (var i = 0; i < buckets.Length; i++)
+            buckets[i] = SampleActivity[(start + i) % SampleActivity.Length];
         return UsageOverlayStateReducer.Reduce(usage, TokenActivityProviderState.Current(buckets),
             issue ? ServiceHealthState.Issue : id == "status-unknown" ? ServiceHealthState.Unknown : ServiceHealthState.Operational,
             issue ? "Partial System Degradation" : "", new(true, false), this.Settings, this.Clock.Now,
             affectedServiceComponentGroups: groups, presentation: this.CreatePresentation());
+    }
+
+    private static int[] CreateSampleActivity()
+    {
+        // Two days of repeatable turns, with idle gaps and occasional large context loads.
+        var random = new Random(17);
+        var samples = new int[2 * 24 * 60 * 60 / TokenGraphViewport.BucketSeconds];
+        var cursor = 0;
+        while (cursor < samples.Length)
+        {
+            cursor += random.Next(1, 12);
+            var end = Math.Min(samples.Length, cursor + random.Next(3, 20));
+            var rate = random.Next(1_200, 18_000);
+            while (cursor < end)
+            {
+                samples[cursor++] = random.Next(18) == 0
+                    ? random.Next(24_000, 84_000)
+                    : random.Next(250, rate);
+            }
+        }
+        return samples;
     }
 
     private UsageSnapshot CreateClaudeSnapshot(string id)

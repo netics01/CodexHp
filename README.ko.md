@@ -2,125 +2,115 @@
 
 [English](README.md)
 
-**Windows 11 작업 표시줄에 Codex/Claude 사용 한도와 토큰 활동을 표시합니다.**
+**Windows 11 작업 표시줄에서 Codex의 남은 사용 한도를 확인하세요.**
 
-이제 Claude도 지원합니다. Claude 데스크톱 앱이 설치되어 있으면 바로 동작합니다. 따로 설정할 것은 없습니다.
+게임 속 HP처럼 한도를 쓸수록 막대가 줄어듭니다. 마우스를 올리면 다음 주간 초기화 시각과 남은 시간이 보입니다.
 
-![Windows 작업 표시줄의 CodexHp: 정상 상태에서는 오버레이 위로 주간 초기화 시간 툴팁이 표시되고, 장애 상태에서는 주황색 표시등과 APIs·Codex별 장애 상세가 표시됩니다.](docs/assets/readme/codexhp-taskbar.ko.png)
+<p align="center">
+  <picture>
+    <source media="(max-width: 540px)" srcset="docs/assets/readme/codexhp-taskbar-compact.png">
+    <img src="docs/assets/readme/codexhp-taskbar.png" width="770" alt="Windows 작업 표시줄에 표시된 CodexHp. 툴팁에 다음 주간 초기화 시각인 화요일 15시 5분과 그때까지 남은 3일 3시간 10분이 표시됩니다.">
+  </picture>
+</p>
 
-- **왼쪽:** 평소 상태. 마우스를 올리면 주간 한도 초기화까지 남은 시간이 보입니다.
-- **오른쪽:** OpenAI 서비스 장애 상태. 주황색 줄이 나타나고, 툴팁에 영향받는 서비스가 표시됩니다.
+## 사용 한도와 초기화 시간
 
-**[최신 릴리스 받기](https://github.com/netics01/CodexHp/releases/latest)** · 미서명, [설치](#설치) 참고
+<p align="center">
+  <img src="docs/assets/readme/codexhp-at-a-glance.ko.png" width="650" alt="파란 막대는 5시간 한도가 100%, 빨간 막대는 주간 한도가 70% 남았음을 보여줍니다. 얇은 게이지는 초기화까지 남은 시간, 오른쪽 그래프는 토큰 활동입니다.">
+</p>
 
-## 표시 내용
+빨간 막대의 **남은 주간 한도**와 바로 아래 얇은 게이지의 **남은 시간**을 비교해 보세요. 예시에서는 주간 한도가 **70%** 남았습니다. 초기화까지 남은 3일 3시간 10분은 일주일의 <strong>약 45%</strong>입니다. 지금까지의 속도라면 다음 초기화까지 여유가 있습니다.
 
-![CodexHp 개념도: 파란색 5시간·빨간색 주간 잔여 한도, 5시간·7일로 구분된 초기화 게이지, 로컬 토큰 활동 그래프, 주황색 OpenAI 장애 표시등. 예시 수치로 다크·라이트 모양을 함께 설명합니다.](docs/assets/readme/codexhp-at-a-glance.ko.png)
+- 얇은 게이지 한 칸은 파란 막대 아래에서 1시간, 빨간 막대 아래에서 하루를 뜻합니다.
+- 오른쪽 그래프는 이 PC의 세션에서 발생한 최근 토큰 활동만 집계합니다. 요금은 계산하지 않습니다.
 
-- **막대**: 남은 5시간(파랑)·주간(빨강) 한도
-- **얇은 게이지**: 초기화까지 남은 시간(시간·일 단위)
-- **그래프**: 이 PC 세션의 토큰 활동[^graph]
-- **주황색 줄**: 서비스 장애. 마우스를 올리면 영향받는 서비스 표시
-- **툴팁**: 초기화까지 남은 시간과 상세 정보
+화면에 표시된 수치는 예시입니다.
 
-## 초기화권(Banked resets)
+## 초기화권 (Banked resets)
 
-<img src="docs/assets/readme/codexhp-reset-credits.png" width="220" alt="초기화권 표시: 주간 게이지 위의 붉은 티켓에 3장·2d가 표시되고, 툴팁에는 보유 수량 3장과 가까운 두 만료 시각이 표시됩니다.">
+Codex 계정에 초기화권이 있다면 5시간 한도 막대 자리에 티켓을 표시할 수 있습니다. 티켓에는 보유 수량과 가장 가까운 만료까지 남은 시간이 표시됩니다.
 
-상단 막대에 5시간 한도 대신 보유한 초기화권을 표시할 수 있습니다. 위 그림: 3장 보유, 가장 가까운 만료까지 2일.[^banked]
+<p align="center">
+  <img src="docs/assets/readme/codexhp-reset-credits.png" width="348" alt="초기화권 3장 중 가까운 두 만료 시각은 월요일과 화요일 11시 55분입니다. 둘 다 화요일 15시 5분 주간 초기화보다 이릅니다.">
+</p>
 
-- 켜기: **Settings → General → Upper bar → Banked resets**
+툴팁의 **Expires**와 **Week reset**을 비교해 보세요. 예시에서는 3장 중 2장이 주간 초기화 전에 만료됩니다. 두 번째 초기화권의 만료 시각은 화요일 11시 55분으로, 주간 초기화보다 **3시간 10분** 이릅니다.
 
-## Codex와 Claude
+**Settings → General → Upper bar (Codex) → Banked resets**에서 켤 수 있습니다. CodexHp는 확인된 만료 시각 중 가장 가까운 두 개를 보여줍니다. 초기화권은 조회만 가능합니다.
 
-![작업 표시줄의 두 상태. Claude 앱이 활성이면 오버레이가 Claude 한도와 그래프 안의 연한 Claude 글자를 표시하고, 툴팁은 초기화 시간과 마지막 줄의 Codex 게이지를 보여 줍니다. ChatGPT 앱이 활성이면 오버레이가 Codex를 표시하고, 툴팁 마지막 줄에 Claude 게이지가 나옵니다.](docs/assets/readme/codexhp-claude.ko.png)
+## 서비스 상태
 
-- **왼쪽:** Claude 앱을 쓰는 동안에는 Claude를 표시합니다.
-- **오른쪽:** ChatGPT 앱을 쓰는 동안에는 Codex를 표시합니다.
-- 그래프 안의 연한 글자로 지금 무엇을 보고 있는지 알 수 있습니다.
-- 툴팁 마지막 줄에 다른 쪽이 표시됩니다.
-- Claude는 항상 5시간 한도를 표시합니다. 그래프는 Claude Code 세션입니다.[^claude-values]
-- 하나만 표시하려면: **Settings → General → Provider**
+서비스에 장애가 발생하면 왼쪽 가장자리에 주황색 줄이 나타납니다. 마우스를 올리면 영향을 받는 제품과 기능을 확인할 수 있습니다.
+
+<p align="center">
+  <img src="docs/assets/readme/codexhp-service-issue.png" width="420" alt="OpenAI 서비스 장애 예시. 오버레이 왼쪽에 주황색 줄이 나타나고 툴팁에 영향을 받는 API와 Codex 기능이 표시됩니다.">
+</p>
 
 ## 배치와 모양
 
-![작업 표시줄이나 데스크톱의 원하는 위치에 CodexHp를 배치하고, 색상과 오버레이·개별 요소의 크기를 조절하는 개념도](docs/assets/readme/codexhp-placement.ko.png)
+오버레이나 트레이 아이콘을 더블클릭하면 **Settings**가 열립니다.
 
-1. 작업 표시줄 위
-2. 모든 디스플레이의 원하는 위치(**Settings → Overlay Position**에서 드래그)
-3. 라이트/다크 테마별 색상, 오버레이와 요소 크기
+<p align="center">
+  <img src="docs/assets/readme/codexhp-placement.png" width="740" alt="다크·라이트 테마의 작업 표시줄과 크기를 키우고 청록색·보라색으로 바꿔 데스크톱에 배치한 오버레이 예시.">
+</p>
 
-## 동작
+- **Overlay Position** — 작업 표시줄이나 원하는 모니터의 아무 위치로 드래그할 수 있습니다. 모니터, 작업 표시줄, DPI가 바뀌면 위치를 자동으로 조정합니다.
+- **Colors**와 **Appearance** — 시스템 테마를 따르거나 라이트·다크를 선택할 수 있습니다. 테마별 색상과 오버레이·게이지·그래프 크기를 조절할 수 있습니다.
+- **General** — Windows와 함께 시작할지, ChatGPT 또는 Claude가 실행 중일 때만 표시할지 설정합니다. 같은 모니터에서 전체 화면 앱을 사용하면 오버레이가 숨겨집니다.
 
-- Windows와 함께 시작(끌 수 있음)
-- 항상 표시, 또는 ChatGPT·Claude 실행 중에만 표시
-- 같은 모니터에 전체 화면 앱이 있으면 숨김
-- 모니터, 작업 표시줄, DPI 변화에 맞춰 위치 보정
-- 오버레이 더블클릭 또는 트레이 아이콘으로 설정 열기
-- 시작할 때와 매주 GitHub에서 새 버전 확인. 자동으로 내려받거나 설치하지 않음
+## Claude 데스크톱 지원 (초기 단계)
 
-## 설치
+Claude 데스크톱 앱에 로그인하면 활성 창에 따라 Codex와 Claude 표시가 자동으로 전환됩니다. 그래프에서 현재 서비스 이름을 확인할 수 있습니다. 다른 서비스의 한도도 확인할 수 있으면 툴팁 하단에 요약 게이지가 나타납니다. 한 서비스로 고정하려면 **Settings → General → Provider**에서 선택하세요.
 
-1. [최신 릴리스](https://github.com/netics01/CodexHp/releases/latest)에서 `CodexHp-Setup-<version>-x64.exe`를 내려받습니다.
-2. 실행합니다. 현재 사용자용으로 `%LocalAppData%\Programs\CodexHp`에 설치됩니다.
-
-포터블 `CodexHp-Portable-<version>-x64.exe`도 있습니다. 자동 시작을 켜기 전에 다운로드 폴더 밖으로 옮기세요. CodexHp는 아직 WinGet으로 배포하지 않습니다.
-
-> [!WARNING]
-> 현재 릴리스는 Authenticode 코드 서명이 없습니다. SmartScreen이나 Smart App Control이 경고하거나 차단할 수 있습니다. 이 저장소에서만 내려받고 `SHA256SUMS.txt`로 확인하세요.
->
-> ```powershell
-> Get-FileHash .\CodexHp-Setup-<version>-x64.exe -Algorithm SHA256
-> ```
-
-### 요구 사항
-
-- Windows 11 빌드 22000 이상(x64)
-- 로그인되어 Codex를 쓸 수 있는 ChatGPT 데스크톱 앱
-- 선택: 로그인된 Claude 데스크톱 앱[^claude-app]
+브라우저·CLI·편집기에서 Claude를 사용하더라도 한도 표시에는 데스크톱 앱이 필요합니다. 상단 막대는 항상 5시간 한도를 표시하며 그래프는 Claude Code 세션을 기준으로 합니다. 값이 갱신되지 않으면 30분 뒤 흐려지고 2시간 뒤 숨겨집니다.
 
 ## 데이터와 개인정보
 
-- **Codex**: 기존 Codex 로그인 캐시(`%CODEX_HOME%\auth.json` 또는 `%USERPROFILE%\.codex\auth.json`)를 읽고, `chatgpt.com`에 사용량을 요청할 때만 씁니다.
-- **Claude**: Claude 데스크톱 앱의 사용량 기록과 캐시된 사용량 응답을 읽습니다. Claude 로그인 토큰이나 쿠키는 읽지 않고, Claude에 요청을 보내지 않습니다.
-- **그래프**: 로컬 Codex·Claude Code 세션 로그
-- **그 외 요청**: 공개 상태 페이지(`status.openai.com`, `status.claude.com`)와 GitHub 릴리스
-- 로그인하지 않고, 토큰을 설정이나 로그에 저장하지 않으며, 개발자 서버로 보내지 않습니다.
-- 공개되지 않은 엔드포인트와 앱 파일에 의존하므로 예고 없이 동작하지 않을 수 있습니다.
+CodexHp에 따로 로그인할 필요가 없습니다. 인증 토큰을 설정이나 로그에 저장하거나 개발자 서버로 전송하지 않습니다.
 
-## 왜 "HP"인가요?
+- **Codex** — 기존 로그인 캐시(`%CODEX_HOME%\auth.json` 또는 `%USERPROFILE%\.codex\auth.json`)를 읽어 `chatgpt.com`에 사용량을 요청합니다.
+- **Claude** — 데스크톱 앱의 사용량 기록과 캐시된 사용량 응답을 읽습니다. Claude 로그인 토큰이나 쿠키를 읽거나 Claude에 사용량을 요청하지 않습니다.
+- **토큰 활동** — 이 PC의 Codex와 Claude Code 세션 로그를 읽습니다.
+- **그 외 요청** — `status.openai.com`과 `status.claude.com`에서 장애를, GitHub Releases에서 새 버전을 확인합니다.
 
-게임의 체력 게이지처럼, 남은 한도를 보여 줍니다.
+## 설치
 
-## 소스에서 빌드
+Windows 11 x64(빌드 22000 이상)와 Codex를 사용할 수 있는 계정으로 로그인한 ChatGPT 데스크톱 앱이 필요합니다. Claude는 선택 사항입니다.
 
-`global.json`의 최소 버전을 충족하는 정식 .NET 10 SDK 중 설치된 가장 최신 버전으로 빌드합니다. 설치 프로그램을 빌드하려면 Inno Setup 6이 필요합니다.
+> [!WARNING]
+> 현재 릴리스는 Authenticode 코드 서명이 없습니다. SmartScreen이나 Smart App Control이 경고하거나 차단할 수 있습니다. 이 저장소에서만 내려받으세요.
+
+1. [최신 릴리스](https://github.com/netics01/CodexHp/releases/latest)에서 `CodexHp-Setup-<version>-x64.exe`를 내려받습니다.
+2. 파일의 SHA-256 해시가 릴리스의 `SHA256SUMS.txt`에서 같은 파일명 옆에 적힌 값과 일치하는지 확인합니다. 아래 명령의 `<version>`은 내려받은 버전으로 바꿉니다.
+
+   ```powershell
+   Get-FileHash .\CodexHp-Setup-<version>-x64.exe -Algorithm SHA256
+   ```
+
+3. 설치 프로그램을 실행합니다. 현재 사용자 계정의 `%LocalAppData%\Programs\CodexHp`에 설치됩니다. CodexHp를 실행하면 작업 표시줄에서 한도 막대를 확인할 수 있습니다.
+
+**포터블** — 같은 릴리스에서 `CodexHp-Portable-<version>-x64.exe`를 내려받습니다. 자동 시작을 켜기 전에 다운로드 폴더 밖으로 옮기세요. 아직 WinGet으로는 배포하지 않습니다.
+
+**업데이트** — CodexHp는 시작할 때와 매주 GitHub에서 새 버전을 확인합니다. 다운로드와 설치는 사용자가 직접 진행합니다.
+
+## 프로젝트 정보
+
+CodexHp는 초기 단계의 비공식 프로젝트입니다. OpenAI나 Anthropic과 제휴·보증·지원 관계가 없습니다. 공개되지 않은 엔드포인트와 앱 파일에 의존하므로 ChatGPT, Codex, Claude 또는 Windows가 바뀌면 일부 기능이 영향을 받을 수 있습니다.
+
+<details>
+<summary>소스에서 빌드</summary>
+
+`global.json`의 최소 버전을 충족하는 정식 .NET 10 SDK 중 설치된 가장 최신 버전을 사용합니다. 실행 중인 CodexHp를 먼저 종료하세요.
 
 ```powershell
 pwsh -NoProfile -File .\scripts\Verify-Core.ps1
 .\out\win-x64\CodexHp.exe
 ```
 
-- 결과물은 `out\win-x64`에 생깁니다(Git 추적 안 함). 실행 중인 CodexHp를 먼저 종료하세요.
-- 설치 프로그램: `pwsh -NoProfile -File .\scripts\Build-Installer.ps1` → `out\installer`
-- 로컬 빌드는 About에 **CodexHp-Dev**로 표시됩니다.
-- 개발 빌드에는 [시뮬레이션 도구](docs/development-simulation.md)가 들어 있습니다.
-- 공식 릴리스 자산은 `pwsh -NoProfile -File .\scripts\Publish-LocalRelease.ps1 -AllowUnsignedRelease`로만 만듭니다.
-- 공식 릴리스마다 실행 파일 빌드와 검증에 사용한 .NET SDK 버전을 기록합니다.
+로컬 빌드는 About에 **CodexHp-Dev**로 표시되며 [시뮬레이션 도구](docs/development-simulation.md)를 포함합니다. Git은 빌드 결과물인 `out\win-x64`를 추적하지 않습니다.
 
-## 프로젝트 상태
+설치 프로그램을 빌드하려면 Inno Setup 6을 설치하고 `pwsh -NoProfile -File .\scripts\Build-Installer.ps1`을 실행합니다. 결과물은 `out\installer`에 생성됩니다. 공식 릴리스 절차는 [AGENTS.md](AGENTS.md)를 참고하세요. 릴리스마다 빌드와 검증에 사용한 SDK 버전을 기록합니다.
 
-비공식 초기 단계 프로젝트입니다. OpenAI나 Anthropic과 제휴·보증·지원 관계가 없습니다. ChatGPT, Codex, Claude, Windows가 바뀌면 일부 기능이 동작하지 않을 수 있습니다.
+</details>
 
-## 피드백
-
-아이디어나 문제가 있으면 [이슈를 등록해 주세요](https://github.com/netics01/codexhp/issues).
-
-## 라이선스
-
-[Apache License, Version 2.0](LICENSE)
-
-[^graph]: 계정 전체의 사용량이나 요금 합계가 아닙니다.
-[^banked]: 표시만 합니다. 초기화권을 사용하지 않습니다. 제공 여부는 계정에 따라 다릅니다.
-[^claude-values]: Claude 값은 Claude 데스크톱 앱에서 가져옵니다. 갱신 없이 30분이 지나면 흐려지고, 2시간이 지나면 숨겨집니다.
-[^claude-app]: Claude 한도는 Claude 데스크톱 앱에서만 읽습니다. 브라우저, CLI, 편집기에서만 Claude를 쓰면 표시되지 않습니다.
+[변경 이력](CHANGELOG.md) · [문제 신고 및 아이디어 제안](https://github.com/netics01/CodexHp/issues) · [Apache License 2.0](LICENSE)

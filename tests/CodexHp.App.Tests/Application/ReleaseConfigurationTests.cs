@@ -104,6 +104,18 @@ public sealed class ReleaseConfigurationTests
             StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Publish-LocalRelease.ps1")]
+    [InlineData("Update-InstalledCodexHp.ps1")]
+    public void Download_cleanup_runs_in_finally_for_only_the_created_directory(string script)
+    {
+        var workflow = ReadRequiredRepositoryFile("scripts", script);
+        var cleanup = workflow[workflow.LastIndexOf("finally {", StringComparison.Ordinal)..];
+        Assert.Contains("$createdDownload = New-Item -ItemType Directory -Path $downloadDirectory", workflow, StringComparison.Ordinal);
+        Assert.Contains("if ($createdDownload)", cleanup, StringComparison.Ordinal);
+        Assert.Contains("'Remove-CodexHpDownload.ps1') -Directory $createdDownload.FullName", cleanup, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Release_staging_requires_signatures_by_default_with_an_explicit_unsigned_override()
     {

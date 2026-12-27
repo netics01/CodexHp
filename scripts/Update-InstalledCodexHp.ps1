@@ -32,6 +32,7 @@ function Start-InstalledApplication {
     throw 'Installed CodexHp did not stay running after launch.'
 }
 
+$createdDownload = $null
 $updateLock = [Threading.Mutex]::new($false, 'Local\CodexHp.UpdateInstallation')
 try {
     try {
@@ -79,7 +80,7 @@ try {
 
     Write-Host "Downloading CodexHp $tag (installed: $currentVersion)."
     $downloadDirectory = Join-Path ([IO.Path]::GetTempPath()) ("CodexHp-update-$tag-" + [Guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $downloadDirectory | Out-Null
+    $createdDownload = New-Item -ItemType Directory -Path $downloadDirectory
     $downloadBase = "https://github.com/$repository/releases/download/$tag"
     $checksumPath = Join-Path $downloadDirectory $checksumName
     $setupPath = Join-Path $downloadDirectory $setupName
@@ -141,6 +142,9 @@ try {
     }
 }
 finally {
+    if ($createdDownload) {
+        & (Join-Path $PSScriptRoot 'Remove-CodexHpDownload.ps1') -Directory $createdDownload.FullName
+    }
     if ($ownsLock) { $updateLock.ReleaseMutex() }
     $updateLock.Dispose()
 }

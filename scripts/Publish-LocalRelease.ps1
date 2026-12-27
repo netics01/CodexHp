@@ -21,6 +21,7 @@ $installedExecutablePath = Join-Path $env:LOCALAPPDATA 'Programs\CodexHp\CodexHp
 $requiredRepository = 'netics01/CodexHp'
 $requiredInnoSetupVersion = '6.7.3'
 $minimumGitHubCliVersion = [version]'2.86.0'
+$createdDownload = $null
 $transcriptStarted = $false
 $applicationProcessesStopped = $false
 
@@ -416,7 +417,7 @@ CodexHp {version} for Windows 11. Built with .NET SDK `{sdkVersion}`.
     }
 
     $downloadDirectory = Join-Path $outDirectory ("release-download-$tag-" + [Guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $downloadDirectory | Out-Null
+    $createdDownload = New-Item -ItemType Directory -Path $downloadDirectory
     & gh release download $tag --repo $requiredRepository --dir $downloadDirectory
     if ($LASTEXITCODE -ne 0) {
         throw "Unable to download GitHub Release '$tag'. Exit code: $LASTEXITCODE."
@@ -470,6 +471,9 @@ catch {
     throw
 }
 finally {
+    if ($createdDownload) {
+        & (Join-Path $PSScriptRoot 'Remove-CodexHpDownload.ps1') -Directory $createdDownload.FullName
+    }
     if ($transcriptStarted) {
         Stop-Transcript | Out-Null
     }

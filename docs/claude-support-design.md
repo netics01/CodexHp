@@ -41,6 +41,8 @@ Verified on 2026-10-14 on the maintainer's machine:
 - Cache files are locked by the running app. They open with `FileShare.ReadWrite | FileShare.Delete`.
 - The cache uses Chromium's blockfile format (`index`, `data_0..3`, `f_*`). Entry keys carry a partition prefix such as `1/0/`.
 
+Newer Windows installations can use Chromium's `SQLCacheWal3` format. CodexHp reads only matching usage responses from stable SQLite shards through Windows SQLite. It skips active write-ahead logs and exclusively locked shards, and uses the history file if no eligible response is available. Reset times may be unavailable while Claude is running.
+
 ### Rejected
 
 | Method | Reason |

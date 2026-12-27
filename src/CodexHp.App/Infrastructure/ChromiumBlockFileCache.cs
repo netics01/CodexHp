@@ -25,7 +25,7 @@ public static class ChromiumBlockFileCache
     private const int BlockHeaderSize = 8192;
     private const int EntrySize = 256;
     private const int MaxIndexBytes = 8 * 1024 * 1024;
-    private const int MaxStreamBytes = 1024 * 1024;
+    internal const int MaxStreamBytes = 1024 * 1024;
     private const int MaxKeyBytes = 4096;
     private const int MaxChainLength = 4096;
     private const long WindowsEpochOffsetMs = 11_644_473_600_000;
@@ -133,7 +133,7 @@ public static class ChromiumBlockFileCache
 
     // HttpResponseInfo is a base::Pickle: payload size, flags, [extra flags], request and
     // response times (Windows epoch microseconds), then NUL-separated raw headers.
-    private static (long ResponseUnixMs, int StatusCode, string Headers)? TryParseResponseInfo(byte[] metadata)
+    internal static (long ResponseUnixMs, int StatusCode, string Headers)? TryParseResponseInfo(byte[] metadata)
     {
         if (metadata.Length < 28 || BitConverter.ToUInt32(metadata, 0) != metadata.Length - 4)
         {
@@ -164,7 +164,7 @@ public static class ChromiumBlockFileCache
         }
 
         var headerLength = BitConverter.ToInt32(metadata, offset);
-        if (headerLength <= 0 || offset + 4 + headerLength > metadata.Length)
+        if (headerLength <= 0 || headerLength > metadata.Length - offset - 4)
         {
             return null;
         }

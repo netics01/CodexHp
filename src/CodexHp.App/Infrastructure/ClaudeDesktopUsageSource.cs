@@ -29,6 +29,7 @@ public sealed class ClaudeDesktopUsageSource : IClaudeUsageSource
     private const long MaxHistoryBytes = 4 * 1024 * 1024;
     private readonly IReadOnlyList<string> appDataDirectories;
     private readonly IDiagnosticLogger? logger;
+    private readonly ClaudeSqlUsageCache sqlCache = new();
 
     public ClaudeDesktopUsageSource(IDiagnosticLogger? logger = null)
         : this(DefaultAppDataDirectories(ReadEnvironment()), logger)
@@ -73,7 +74,7 @@ public sealed class ClaudeDesktopUsageSource : IClaudeUsageSource
         CachedUsage? cached = null;
         try
         {
-            cached = ReadLatestCachedUsage(Path.Combine(directory, "Cache", "Cache_Data"), history?.Organization, nowUnixMs);
+            cached = this.ReadLatestCachedUsage(Path.Combine(directory, "Cache", "Cache_Data"), history?.Organization, nowUnixMs);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
             or ChromiumCacheFormatException or JsonException or InvalidDataException)
@@ -221,15 +222,28 @@ public sealed class ClaudeDesktopUsageSource : IClaudeUsageSource
         }
     }
 
-    internal static CachedUsage? ReadLatestCachedUsage(string cacheDirectory, string? organization, long nowUnixMs)
+    private CachedUsage? ReadLatestCachedUsage(string cacheDirectory, string? organization, long nowUnixMs)
     {
         if (!Directory.Exists(cacheDirectory))
         {
             return null;
         }
 
-        var responses = ChromiumBlockFileCache.ReadResponses(cacheDirectory, key => ParseOrganization(key) is { } candidate
-            && (organization is null || string.Equals(candidate, organization, StringComparison.OrdinalIgnoreCase)));
+        if (ClaudeSqlUsageCache.IsSqlCache(cacheDirectory))
+        {
+            return this.sqlCache.Read(cacheDirectory, organization, nowUnixMs);
+        }
+
+        var responses = ChromiumBlockFileCache.ReadResponses(cacheDirectory, key => MatchesUsageKey(key, organization));
+        return SelectLatest(responses, nowUnixMs);
+    }
+
+    internal static bool MatchesUsageKey(string key, string? organization) =>
+        ParseOrganization(key) is { } candidate
+        && (organization is null || string.Equals(candidate, organization, StringComparison.OrdinalIgnoreCase));
+
+    internal static CachedUsage? SelectLatest(IEnumerable<ChromiumCachedResponse> responses, long nowUnixMs)
+    {
         CachedUsage? latest = null;
         foreach (var response in responses)
         {

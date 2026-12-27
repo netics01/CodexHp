@@ -62,7 +62,7 @@ internal sealed class ChromiumCacheFixture
         return buffer[..written];
     }
 
-    private static byte[] CreateMetadata(long responseUnixMs, string headers, uint flags)
+    internal static byte[] CreateMetadata(long responseUnixMs, string headers, uint flags)
     {
         var windowsMicroseconds = (responseUnixMs + 11_644_473_600_000) * 1000;
         var headerBytes = Encoding.Latin1.GetBytes(headers.Replace("\r\n", "\0") + "\0");

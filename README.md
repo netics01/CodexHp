@@ -104,7 +104,7 @@ CodexHp is an unofficial, early-stage project with no affiliation, endorsement o
 <details>
 <summary>Build from source</summary>
 
-Use the newest installed stable .NET 10 SDK that meets the minimum in `global.json`. Exit any running CodexHp instance first.
+Use the newest installed stable .NET 11 SDK that meets the minimum in `global.json`. Exit any running CodexHp instance first.
 
 ```powershell
 pwsh -NoProfile -File .\scripts\Verify-Core.ps1

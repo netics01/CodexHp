@@ -202,14 +202,19 @@ public static class ChromiumBlockFileCache
         var encoding = GetHeader(headers ?? string.Empty, "content-encoding")?.ToLowerInvariant();
         if (body.Length >= 4 && body[0] == 0x28 && body[1] == 0xB5 && body[2] == 0x2F && body[3] == 0xFD)
         {
-            var size = ZstdSharp.Decompressor.GetDecompressedSize(body);
-            if (size == 0 || size > MaxStreamBytes)
+            if (!ZstandardDecoder.TryGetMaxDecompressedLength(body, out var maxLength) || maxLength <= 0)
             {
                 throw new ChromiumCacheFormatException("The cached zstd body has an unsupported size.");
             }
 
-            using var decompressor = new ZstdSharp.Decompressor();
-            return decompressor.Unwrap(body).ToArray();
+            // Streaming frames may report an upper bound larger than the actual content.
+            var decoded = new byte[Math.Min(maxLength, MaxStreamBytes)];
+            if (!ZstandardDecoder.TryDecompress(body, decoded, out var written) || written == 0)
+            {
+                throw new ChromiumCacheFormatException("The cached zstd body is invalid or too large.");
+            }
+
+            return written == decoded.Length ? decoded : decoded[..written];
         }
 
         if (body.Length >= 2 && body[0] == 0x1F && body[1] == 0x8B)

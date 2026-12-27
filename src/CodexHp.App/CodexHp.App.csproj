@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows10.0.22000.0</TargetFramework>
+    <TargetFramework>net11.0-windows10.0.22000.0</TargetFramework>
     <AssemblyName>CodexHp</AssemblyName>
     <RootNamespace>CodexHp.App</RootNamespace>
     <Version>0.6.5</Version>
@@ -16,6 +16,8 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- .NET 11 WPF needs mixed-mode DirectWriteForwarder.dll on disk (dotnet/wpf#11842). -->
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
     <SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
     <PublishTrimmed>false</PublishTrimmed>
   </PropertyGroup>
@@ -38,8 +40,5 @@
   <ItemGroup>
     <EmbeddedResource Include="Assets\CodexHp.ico" LogicalName="CodexHp.App.Assets.CodexHp.ico" />
     <EmbeddedResource Include="Assets\CodexHp.Light.ico" LogicalName="CodexHp.App.Assets.CodexHp.Light.ico" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="ZstdSharp.Port" Version="0.8.8" />
   </ItemGroup>
 </Project>

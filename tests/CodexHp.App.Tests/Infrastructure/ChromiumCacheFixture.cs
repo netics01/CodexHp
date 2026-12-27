@@ -1,4 +1,5 @@
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 
 namespace CodexHp.App.Tests.Infrastructure;
@@ -51,8 +52,14 @@ internal sealed class ChromiumCacheFixture
 
     public static byte[] Zstd(string text)
     {
-        using var compressor = new ZstdSharp.Compressor();
-        return compressor.Wrap(Encoding.UTF8.GetBytes(text)).ToArray();
+        var bytes = Encoding.UTF8.GetBytes(text);
+        var buffer = new byte[ZstandardEncoder.GetMaxCompressedLength(bytes.Length)];
+        if (!ZstandardEncoder.TryCompress(bytes, buffer, out var written))
+        {
+            throw new InvalidOperationException("Failed to compress the test fixture.");
+        }
+
+        return buffer[..written];
     }
 
     private static byte[] CreateMetadata(long responseUnixMs, string headers, uint flags)

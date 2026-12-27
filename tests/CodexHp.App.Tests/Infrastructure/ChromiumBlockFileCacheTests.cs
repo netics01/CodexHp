@@ -28,6 +28,35 @@ public sealed class ChromiumBlockFileCacheTests : IDisposable
     }
 
     [Fact]
+    public void Decodes_a_streaming_zstd_frame_without_a_content_encoding_header()
+    {
+        var raw = Encoding.UTF8.GetBytes("{\"value\":42}");
+        var body = Compress(raw, stream => new ZstandardStream(stream, CompressionLevel.Fastest));
+
+        Assert.Equal(raw, ChromiumBlockFileCache.DecodeBody(body, string.Empty));
+    }
+
+    [Fact]
+    public void Rejects_truncated_and_empty_zstd_frames()
+    {
+        var body = ChromiumCacheFixture.Zstd("{\"value\":42}");
+
+        Assert.Throws<ChromiumCacheFormatException>(() => ChromiumBlockFileCache.DecodeBody(body[..^1], JsonHeaders));
+        Assert.Throws<ChromiumCacheFormatException>(() => ChromiumBlockFileCache.DecodeBody(ChromiumCacheFixture.Zstd(""), JsonHeaders));
+    }
+
+    [Fact]
+    public void Enforces_the_zstd_limit_on_decompressed_bytes()
+    {
+        var text = new string('a', 1024 * 1024);
+        var atLimit = ChromiumCacheFixture.Zstd(text);
+        var tooLarge = ChromiumCacheFixture.Zstd(text + "a");
+
+        Assert.Equal(text.Length, ChromiumBlockFileCache.DecodeBody(atLimit, JsonHeaders).Length);
+        Assert.Throws<ChromiumCacheFormatException>(() => ChromiumBlockFileCache.DecodeBody(tooLarge, JsonHeaders));
+    }
+
+    [Fact]
     public void Skips_truncated_responses()
     {
         new ChromiumCacheFixture()

@@ -50,7 +50,7 @@ public sealed class PublishConfigurationTests
     {
         var properties = LoadApplicationProjectProperties();
 
-        Assert.Equal("net10.0-windows10.0.22000.0", properties["TargetFramework"]);
+        Assert.Equal("net11.0-windows10.0.22000.0", properties["TargetFramework"]);
         Assert.Equal("10.0.22000.0", properties["TargetPlatformMinVersion"]);
         Assert.Equal("10.0.22000.0", properties["SupportedOSPlatformVersion"]);
     }
@@ -61,6 +61,7 @@ public sealed class PublishConfigurationTests
         var properties = LoadApplicationProjectProperties();
 
         Assert.Equal("true", properties["EnableCompressionInSingleFile"]);
+        Assert.Equal("true", properties["IncludeAllContentForSelfExtract"]);
         Assert.Equal("ko", properties["SatelliteResourceLanguages"]);
         Assert.Equal("false", properties["PublishTrimmed"]);
     }

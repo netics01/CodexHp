@@ -44,13 +44,13 @@ public sealed class ReleaseConfigurationTests
     }
 
     [Fact]
-    public void Build_uses_the_newest_installed_stable_dotnet_10_sdk()
+    public void Build_uses_the_newest_installed_stable_dotnet_11_sdk()
     {
         using var global = JsonDocument.Parse(ReadRequiredRepositoryFile("global.json"));
         var sdk = global.RootElement.GetProperty("sdk");
         var minimum = Version.Parse(sdk.GetProperty("version").GetString()!);
 
-        Assert.Equal(10, minimum.Major);
+        Assert.Equal(11, minimum.Major);
         Assert.Equal(0, minimum.Minor);
         Assert.Equal("latestFeature", sdk.GetProperty("rollForward").GetString());
         Assert.False(sdk.GetProperty("allowPrerelease").GetBoolean());

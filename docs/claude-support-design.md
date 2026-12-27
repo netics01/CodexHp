@@ -134,7 +134,7 @@ When samples or cache entries exist for more than one Claude organization, use t
 - Product name.
 - Release scope and order (for example, all Claude features in one release, or graph and service status first).
 - Resolved: the development simulator has Claude presets (`claude`, `claude-stale`, `claude-expired`, `claude-reset-unknown`, `claude-switch`).
-- Resolved: .NET 10 has no zstd decoder; cache bodies are decoded with the `ZstdSharp.Port` package (MIT).
+- Resolved: Cache bodies use the built-in .NET 11 `System.IO.Compression.ZstandardDecoder` with a 1 MiB decompressed size limit.
 - Meaning of other `usage` response fields (`limits`, `spend`, `extra_usage`, `cedar_ember`); not used for now.
 - Optional status line source for CLI-only users.
 

@@ -104,7 +104,7 @@ CodexHp는 초기 단계의 비공식 프로젝트입니다. OpenAI나 Anthropic
 <details>
 <summary>소스에서 빌드</summary>
 
-`global.json`의 최소 버전을 충족하는 정식 .NET 10 SDK 중 설치된 가장 최신 버전을 사용합니다. 실행 중인 CodexHp를 먼저 종료하세요.
+`global.json`의 최소 버전을 충족하는 정식 .NET 11 SDK 중 설치된 가장 최신 버전을 사용합니다. 실행 중인 CodexHp를 먼저 종료하세요.
 
 ```powershell
 pwsh -NoProfile -File .\scripts\Verify-Core.ps1

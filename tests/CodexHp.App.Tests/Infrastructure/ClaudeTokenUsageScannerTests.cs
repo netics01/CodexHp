@@ -47,6 +47,22 @@ public sealed class ClaudeTokenUsageScannerTests : IDisposable
     }
 
     [Fact]
+    public void Reuses_parsed_responses_and_updates_duplicates_across_polls()
+    {
+        this.WriteLog("project/session.jsonl", Assistant("2026-10-14T12:00:01Z", "msg", "req", output: 5));
+        var scanner = new ClaudeTokenUsageScanner(new Dictionary<string, string> { ["CLAUDE_CONFIG_DIR"] = this.root });
+        var now = DateTimeOffset.Parse("2026-10-14T12:00:10Z").ToUnixTimeMilliseconds();
+
+        Assert.Equal([0, 5], scanner.ReadRecentTokenBuckets(now, 10, 2));
+        File.AppendAllText(Path.Combine(this.root, "projects", "project", "session.jsonl"),
+            Assistant("2026-10-14T12:00:02Z", "msg", "req", output: 40));
+
+        Assert.Equal([0, 40], scanner.ReadRecentTokenBuckets(now, 10, 2));
+        Assert.Equal([40, 0], scanner.ReadRecentTokenBuckets(now + 10_000, 10, 2));
+        Assert.Equal([0, 0], scanner.ReadRecentTokenBuckets(now + 20_000, 10, 2));
+    }
+
+    [Fact]
     public void Missing_projects_directory_returns_empty_buckets()
     {
         Assert.Equal([0, 0, 0], this.Scan("2026-10-14T12:00:30Z", maxBuckets: 3));

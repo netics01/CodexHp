@@ -14,24 +14,16 @@ public sealed class CodexTokenUsageScanner : ICodexTokenActivitySource
     private const int InitialContextMinimumBuckets = 3;
     private const int InitialContextMaximumBuckets = 6;
     private readonly IReadOnlyDictionary<string, string> environment;
-    private readonly TokenFileCursorCache fileCache;
+    private readonly TokenFileCursorCache<TokenEvent> fileCache = new(ParseEvent);
 
     public CodexTokenUsageScanner()
-        : this(ReadEnvironment(), new TokenFileCursorCache())
+        : this(ReadEnvironment())
     {
     }
 
     public CodexTokenUsageScanner(IReadOnlyDictionary<string, string> environment)
-        : this(environment, new TokenFileCursorCache())
-    {
-    }
-
-    public CodexTokenUsageScanner(
-        IReadOnlyDictionary<string, string> environment,
-        TokenFileCursorCache fileCache)
     {
         this.environment = environment ?? throw new ArgumentNullException(nameof(environment));
-        this.fileCache = fileCache ?? throw new ArgumentNullException(nameof(fileCache));
     }
 
     public IReadOnlyList<int> ReadRecentTokenBuckets(long nowUnixMs, int bucketSeconds, int maxBuckets) =>
@@ -66,14 +58,14 @@ public sealed class CodexTokenUsageScanner : ICodexTokenActivitySource
             nowUnixMs,
             bucketSeconds,
             maxBuckets,
-            new TokenFileCursorCache());
+            new TokenFileCursorCache<TokenEvent>(ParseEvent));
 
     private static IReadOnlyList<int> ReadRecentTokenBuckets(
         string codexHome,
         long nowUnixMs,
         int bucketSeconds,
         int maxBuckets,
-        TokenFileCursorCache fileCache)
+        TokenFileCursorCache<TokenEvent> fileCache)
     {
         if (bucketSeconds <= 0)
         {
@@ -88,12 +80,15 @@ public sealed class CodexTokenUsageScanner : ICodexTokenActivitySource
         var buckets = new int[maxBuckets];
         if (string.IsNullOrWhiteSpace(codexHome) || !Directory.Exists(codexHome))
         {
+            fileCache.RemoveExcept(new HashSet<string>());
             return buckets;
         }
 
         var bucketMs = checked(bucketSeconds * 1000L);
         var windowMs = checked(bucketMs * maxBuckets);
-        foreach (var file in EnumerateRecentJsonlFiles(codexHome, nowUnixMs, windowMs))
+        var files = EnumerateRecentJsonlFiles(codexHome, nowUnixMs, windowMs).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        fileCache.RemoveExcept(files);
+        foreach (var file in files)
         {
             AddRecentTokenBuckets(file, nowUnixMs, bucketMs, windowMs, buckets, fileCache);
         }
@@ -196,13 +191,37 @@ public sealed class CodexTokenUsageScanner : ICodexTokenActivitySource
         }
     }
 
+    private enum EventKind { Other, ActivityStart, CompactionStart, CompactionEnd, Usage }
+
+    private readonly record struct TokenEvent(long TimestampUnixMs, EventKind Kind, RecentTokenUsage Usage = default);
+
+    private static TokenEvent? ParseEvent(ReadOnlyMemory<byte> line)
+    {
+        using var document = JsonDocument.Parse(line);
+        var root = document.RootElement;
+        if (!TryGetTimestampUnixMs(root, out var timestamp))
+        {
+            return null;
+        }
+
+        if (IsCompactionStart(root)) return new(timestamp, EventKind.CompactionStart);
+        if (IsCompactionEnd(root)) return new(timestamp, EventKind.CompactionEnd);
+        if (TryFindProperty(root, "last_token_usage", out var usage))
+        {
+            return new(timestamp, EventKind.Usage, ReadRecentTokenUsage(usage));
+        }
+
+        // Even metadata can close a pending compaction sequence.
+        return new(timestamp, IsActivityStartCandidate(root) ? EventKind.ActivityStart : EventKind.Other);
+    }
+
     private static void AddRecentTokenBuckets(
         string file,
         long nowUnixMs,
         long bucketMs,
         long windowMs,
         int[] buckets,
-        TokenFileCursorCache fileCache)
+        TokenFileCursorCache<TokenEvent> fileCache)
     {
         try
         {
@@ -212,40 +231,46 @@ public sealed class CodexTokenUsageScanner : ICodexTokenActivitySource
             long? lastCompactionTokenUnixMs = null;
             var tokenUsageEventCount = 0;
             var initialContextApplied = false;
-            foreach (var line in fileCache.ReadLines(file))
+            foreach (var item in fileCache.Read(file))
             {
-                if (string.IsNullOrWhiteSpace(line))
+                var timestampUnixMs = item.TimestampUnixMs;
+                if (item.Kind == EventKind.CompactionStart)
                 {
+                    AddUnfinishedCompactionTokens(
+                        lastCompactionTokenUnixMs,
+                        compactionTokens,
+                        nowUnixMs,
+                        bucketMs,
+                        buckets);
+                    compactionStartUnixMs = timestampUnixMs;
+                    compactionTokens = 0;
+                    lastCompactionTokenUnixMs = null;
                     continue;
                 }
 
-                try
+                if (item.Kind == EventKind.CompactionEnd)
                 {
-                    using var document = JsonDocument.Parse(line);
-                    if (!TryGetTimestampUnixMs(document.RootElement, out var timestampUnixMs))
-                    {
-                        continue;
-                    }
+                    AddPendingCompactionTokens(
+                        compactionStartUnixMs,
+                        timestampUnixMs,
+                        compactionTokens,
+                        nowUnixMs,
+                        bucketMs,
+                        windowMs,
+                        buckets);
+                    compactionStartUnixMs = null;
+                    compactionTokens = 0;
+                    lastCompactionTokenUnixMs = null;
+                    continue;
+                }
 
-                    if (IsCompactionStart(document.RootElement))
+                if (item.Kind is EventKind.ActivityStart or EventKind.Other)
+                {
+                    if (lastCompactionTokenUnixMs.HasValue)
                     {
-                        AddUnfinishedCompactionTokens(
-                            lastCompactionTokenUnixMs,
-                            compactionTokens,
-                            nowUnixMs,
-                            bucketMs,
-                            buckets);
-                        compactionStartUnixMs = timestampUnixMs;
-                        compactionTokens = 0;
-                        lastCompactionTokenUnixMs = null;
-                        continue;
-                    }
-
-                    if (IsCompactionEnd(document.RootElement))
-                    {
-                        AddPendingCompactionTokens(
+                        AddCompletedCompactionTokens(
                             compactionStartUnixMs,
-                            timestampUnixMs,
+                            lastCompactionTokenUnixMs,
                             compactionTokens,
                             nowUnixMs,
                             bucketMs,
@@ -254,95 +279,72 @@ public sealed class CodexTokenUsageScanner : ICodexTokenActivitySource
                         compactionStartUnixMs = null;
                         compactionTokens = 0;
                         lastCompactionTokenUnixMs = null;
-                        continue;
                     }
 
-                    if (!TryFindProperty(document.RootElement, "last_token_usage", out var lastUsage))
+                    if (item.Kind == EventKind.ActivityStart)
                     {
-                        if (lastCompactionTokenUnixMs.HasValue)
-                        {
-                            AddCompletedCompactionTokens(
-                                compactionStartUnixMs,
-                                lastCompactionTokenUnixMs,
-                                compactionTokens,
-                                nowUnixMs,
-                                bucketMs,
-                                windowMs,
-                                buckets);
-                            compactionStartUnixMs = null;
-                            compactionTokens = 0;
-                            lastCompactionTokenUnixMs = null;
-                        }
-
-                        if (IsActivityStartCandidate(document.RootElement))
-                        {
-                            activityStartUnixMs = timestampUnixMs;
-                        }
-
-                        continue;
+                        activityStartUnixMs = timestampUnixMs;
                     }
 
-                    var usage = ReadRecentTokenUsage(lastUsage);
-                    if (usage.TotalTokens <= 0)
-                    {
-                        continue;
-                    }
-
-                    if (compactionStartUnixMs.HasValue)
-                    {
-                        if (lastCompactionTokenUnixMs.HasValue)
-                        {
-                            AddUnfinishedCompactionTokens(
-                                lastCompactionTokenUnixMs,
-                                compactionTokens,
-                                nowUnixMs,
-                                bucketMs,
-                                buckets);
-                            compactionStartUnixMs = null;
-                            compactionTokens = 0;
-                            lastCompactionTokenUnixMs = null;
-                        }
-                    }
-
-                    if (compactionStartUnixMs.HasValue)
-                    {
-                        compactionTokens += usage.TotalTokens;
-                        lastCompactionTokenUnixMs = timestampUnixMs;
-                        continue;
-                    }
-
-                    if (!initialContextApplied
-                        && tokenUsageEventCount < 3
-                        && IsInitialContextCandidate(usage))
-                    {
-                        AddInitialContextTokenUsage(
-                            timestampUnixMs,
-                            activityStartUnixMs,
-                            usage,
-                            nowUnixMs,
-                            bucketMs,
-                            windowMs,
-                            buckets);
-                        initialContextApplied = true;
-                    }
-                    else
-                    {
-                        AddRecentTokenUsage(
-                            timestampUnixMs,
-                            activityStartUnixMs,
-                            usage.TotalTokens,
-                            nowUnixMs,
-                            bucketMs,
-                            windowMs,
-                            buckets);
-                    }
-
-                    tokenUsageEventCount++;
+                    continue;
                 }
-                catch (JsonException)
+
+                var usage = item.Usage;
+                if (usage.TotalTokens <= 0)
                 {
                     continue;
                 }
+
+                if (compactionStartUnixMs.HasValue)
+                {
+                    if (lastCompactionTokenUnixMs.HasValue)
+                    {
+                        AddUnfinishedCompactionTokens(
+                            lastCompactionTokenUnixMs,
+                            compactionTokens,
+                            nowUnixMs,
+                            bucketMs,
+                            buckets);
+                        compactionStartUnixMs = null;
+                        compactionTokens = 0;
+                        lastCompactionTokenUnixMs = null;
+                    }
+                }
+
+                if (compactionStartUnixMs.HasValue)
+                {
+                    compactionTokens += usage.TotalTokens;
+                    lastCompactionTokenUnixMs = timestampUnixMs;
+                    continue;
+                }
+
+                if (!initialContextApplied
+                    && tokenUsageEventCount < 3
+                    && IsInitialContextCandidate(usage))
+                {
+                    AddInitialContextTokenUsage(
+                        timestampUnixMs,
+                        activityStartUnixMs,
+                        usage,
+                        nowUnixMs,
+                        bucketMs,
+                        windowMs,
+                        buckets);
+                    initialContextApplied = true;
+                }
+                else
+                {
+                    AddRecentTokenUsage(
+                        timestampUnixMs,
+                        activityStartUnixMs,
+                        usage.TotalTokens,
+                        nowUnixMs,
+                        bucketMs,
+                        windowMs,
+                        buckets);
+                }
+
+                tokenUsageEventCount++;
             }
 
             AddUnfinishedCompactionTokens(

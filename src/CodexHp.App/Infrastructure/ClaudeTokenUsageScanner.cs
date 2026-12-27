@@ -12,17 +12,16 @@ namespace CodexHp.App.Infrastructure;
 public sealed class ClaudeTokenUsageScanner : ITokenActivitySource
 {
     private readonly IReadOnlyDictionary<string, string> environment;
-    private readonly TokenFileCursorCache fileCache;
+    private readonly TokenFileCursorCache<Response> fileCache = new(ParseResponse);
 
     public ClaudeTokenUsageScanner()
-        : this(ReadEnvironment(), new TokenFileCursorCache())
+        : this(ReadEnvironment())
     {
     }
 
-    public ClaudeTokenUsageScanner(IReadOnlyDictionary<string, string> environment, TokenFileCursorCache? fileCache = null)
+    public ClaudeTokenUsageScanner(IReadOnlyDictionary<string, string> environment)
     {
         this.environment = environment ?? throw new ArgumentNullException(nameof(environment));
-        this.fileCache = fileCache ?? new TokenFileCursorCache();
     }
 
     public static string ClaudeConfigDirectory(IReadOnlyDictionary<string, string> environment)
@@ -55,6 +54,7 @@ public sealed class ClaudeTokenUsageScanner : ITokenActivitySource
         var projects = Path.Combine(ClaudeConfigDirectory(this.environment), "projects");
         if (!Directory.Exists(projects))
         {
+            this.fileCache.RemoveExcept(new HashSet<string>());
             return buckets;
         }
 
@@ -63,7 +63,9 @@ public sealed class ClaudeTokenUsageScanner : ITokenActivitySource
         var oldestWriteUtc = DateTimeOffset.FromUnixTimeMilliseconds(nowUnixMs - windowMs).AddMinutes(-5).UtcDateTime;
         // One response can be logged once per content block; keep its largest usage once.
         var responses = new Dictionary<string, (long TimestampUnixMs, long Tokens)>(StringComparer.Ordinal);
-        foreach (var file in EnumerateRecentFiles(projects, oldestWriteUtc))
+        var files = EnumerateRecentFiles(projects, oldestWriteUtc).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        this.fileCache.RemoveExcept(files);
+        foreach (var file in files)
         {
             this.CollectResponses(file, nowUnixMs - windowMs, responses);
         }
@@ -88,45 +90,37 @@ public sealed class ClaudeTokenUsageScanner : ITokenActivitySource
         long windowStartUnixMs,
         Dictionary<string, (long TimestampUnixMs, long Tokens)> responses)
     {
-        IReadOnlyList<string> lines;
+        IReadOnlyList<Response> entries;
         try
         {
-            lines = this.fileCache.ReadLines(file);
+            entries = this.fileCache.Read(file);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return;
         }
 
-        foreach (var line in lines)
+        foreach (var response in entries)
         {
-            if (!line.Contains("\"usage\"", StringComparison.Ordinal)
-                || !line.Contains("\"assistant\"", StringComparison.Ordinal))
+            if (response.TimestampUnixMs >= windowStartUnixMs
+                && (!responses.TryGetValue(response.Key, out var existing) || response.Tokens > existing.Tokens))
             {
-                continue;
-            }
-
-            try
-            {
-                using var document = JsonDocument.Parse(line);
-                if (ReadResponse(document.RootElement) is not { } response || response.TimestampUnixMs < windowStartUnixMs)
-                {
-                    continue;
-                }
-
-                if (!responses.TryGetValue(response.Key, out var existing) || response.Tokens > existing.Tokens)
-                {
-                    responses[response.Key] = (response.TimestampUnixMs, response.Tokens);
-                }
-            }
-            catch (JsonException)
-            {
+                responses[response.Key] = (response.TimestampUnixMs, response.Tokens);
             }
         }
     }
 
-    internal static (string Key, long TimestampUnixMs, long Tokens)? ReadResponse(JsonElement root)
+    private readonly record struct Response(string Key, long TimestampUnixMs, long Tokens);
+
+    private static Response? ParseResponse(ReadOnlyMemory<byte> line)
     {
+        if (line.Span.IndexOf("\"usage\""u8) < 0 || line.Span.IndexOf("\"assistant\""u8) < 0)
+        {
+            return null;
+        }
+
+        using var document = JsonDocument.Parse(line);
+        var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object
             || !root.TryGetProperty("type", out var type)
             || type.ValueKind != JsonValueKind.String
@@ -152,7 +146,7 @@ public sealed class ClaudeTokenUsageScanner : ITokenActivitySource
             ? entryId.GetString()
             : null;
         var key = messageId is not null ? $"{messageId}|{requestId}" : uuid;
-        return key is null ? null : (key, time.ToUnixTimeMilliseconds(), tokens);
+        return key is null ? null : new Response(key, time.ToUnixTimeMilliseconds(), tokens);
     }
 
     private static long Read(JsonElement usage, string name) =>

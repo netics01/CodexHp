@@ -204,6 +204,8 @@ public partial class App : System.Windows.Application
         });
         this.updateTask = updates.RunAsync(this.lifetimeCancellation.Token);
         this.logger.Log(DiagnosticLevel.Information, "Lifecycle", "CodexHp started.");
+        var startupLogger = this.logger;
+        _ = Task.Run(() => BundleCacheCleanup.Run(startupLogger));
     }
 
     private async Task RunCoordinatorAsync(

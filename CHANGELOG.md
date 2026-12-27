@@ -4,6 +4,17 @@ All notable user-facing changes to CodexHp are documented here.
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-12-27
+
+### Changed
+
+- Reduce memory use and speed up token graph refreshes for long Codex and Claude sessions. CodexHp now keeps parsed activity events, reads only new or incomplete log entries, and drops inactive files from memory.
+- Bundle .NET 11 with the app. No separate runtime installation is required. The first launch of a new build uses more temporary disk space to extract the runtime and WPF libraries.
+
+### Fixed
+
+- Read usage responses from Claude Desktop's newer SQLite cache format. When the cache is locked or has no matching response, CodexHp uses the local usage history for percentages. Reset times may be unavailable.
+
 ## [0.6.5] - 2026-11-27
 
 ### Changed

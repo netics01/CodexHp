@@ -20,25 +20,7 @@ if (-not $outputDirectoryFull.StartsWith(
     throw "Installer output directory must stay below '$outDirectoryFull'."
 }
 
-if ([string]::IsNullOrWhiteSpace($CompilerPath)) {
-    $compilerCandidates = @(
-        (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')
-    )
-    if (-not [string]::IsNullOrWhiteSpace(${env:ProgramFiles(x86)})) {
-        $compilerCandidates += Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-    }
-    if (-not [string]::IsNullOrWhiteSpace($env:ProgramFiles)) {
-        $compilerCandidates += Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'
-    }
-
-    $CompilerPath = $compilerCandidates |
-        Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
-        Select-Object -First 1
-}
-
-if (-not (Test-Path -LiteralPath $CompilerPath -PathType Leaf)) {
-    throw "ISCC.exe was not found at '$CompilerPath'. Install Inno Setup 6 or pass -CompilerPath."
-}
+$CompilerPath = & (Join-Path $PSScriptRoot 'Resolve-InnoSetupCompiler.ps1') -CompilerPath $CompilerPath
 
 [xml]$project = Get-Content -LiteralPath $projectPath -Raw
 $versionNode = $project.SelectSingleNode('/Project/PropertyGroup/Version')

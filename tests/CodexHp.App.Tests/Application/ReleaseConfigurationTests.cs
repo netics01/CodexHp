@@ -62,6 +62,8 @@ public sealed class ReleaseConfigurationTests
         var localRelease = ReadRequiredRepositoryFile("scripts", "Publish-LocalRelease.ps1");
 
         Assert.Contains("$requiredInnoSetupVersion = '6.7.3'", localRelease, StringComparison.Ordinal);
+        Assert.Contains("Resolve-InnoSetupCompiler.ps1", localRelease, StringComparison.Ordinal);
+        Assert.Contains("-CompilerPath $CompilerPath -RequiredVersion $requiredInnoSetupVersion", localRelease, StringComparison.Ordinal);
         Assert.Contains("$tag = \"v$version\"", localRelease, StringComparison.Ordinal);
         Assert.Contains("CodexHp-Setup-{version}-x64.exe", localRelease, StringComparison.Ordinal);
         Assert.Contains("CodexHp-Portable-{version}-x64.exe", localRelease, StringComparison.Ordinal);

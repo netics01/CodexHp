@@ -35,13 +35,16 @@ public sealed class InstallerConfigurationTests
     {
         var installer = ReadRequiredRepositoryFile("installer", "CodexHp.iss");
         var buildScript = ReadRequiredRepositoryFile("scripts", "Build-Installer.ps1");
+        var resolver = ReadRequiredRepositoryFile("scripts", "Resolve-InnoSetupCompiler.ps1");
 
         Assert.Contains("ArchitecturesAllowed=x64compatible", installer, StringComparison.Ordinal);
         Assert.Contains("OutputBaseFilename=CodexHp-Setup-{#AppVersion}-x64", installer, StringComparison.Ordinal);
         Assert.Contains("skipifsilent", installer, StringComparison.Ordinal);
         Assert.Contains("Verify-Core.ps1", buildScript, StringComparison.Ordinal);
-        Assert.Contains("ISCC.exe", buildScript, StringComparison.Ordinal);
-        Assert.Contains("${env:ProgramFiles(x86)}", buildScript, StringComparison.Ordinal);
+        Assert.Contains("Resolve-InnoSetupCompiler.ps1", buildScript, StringComparison.Ordinal);
+        Assert.Contains("$installation.InstallLocation", resolver, StringComparison.Ordinal);
+        Assert.Contains("ISCC.exe", resolver, StringComparison.Ordinal);
+        Assert.Contains("${env:ProgramFiles(x86)}", resolver, StringComparison.Ordinal);
         Assert.Contains(".InnerText.Trim()", buildScript, StringComparison.Ordinal);
         Assert.Contains("Installer output directory must stay below", buildScript, StringComparison.Ordinal);
         Assert.Contains("Remove-Item -LiteralPath $outputDirectoryFull -Recurse -Force", buildScript, StringComparison.Ordinal);

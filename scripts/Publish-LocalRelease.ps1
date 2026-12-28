@@ -152,49 +152,6 @@ function Get-ChangelogSection {
     return $section
 }
 
-function Get-InnoSetupCompiler {
-    if (-not [string]::IsNullOrWhiteSpace($CompilerPath)) {
-        $candidate = [IO.Path]::GetFullPath($CompilerPath)
-    }
-    else {
-        $candidates = @((Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe'))
-        if (-not [string]::IsNullOrWhiteSpace(${env:ProgramFiles(x86)})) {
-            $candidates += Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-        }
-        if (-not [string]::IsNullOrWhiteSpace($env:ProgramFiles)) {
-            $candidates += Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'
-        }
-
-        $candidate = $candidates |
-            Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
-            Select-Object -First 1
-    }
-
-    if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
-        throw 'Inno Setup compiler ISCC.exe was not found.'
-    }
-
-    $uninstallKeys = @(
-        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
-        'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
-        'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1'
-    )
-    $installation = $uninstallKeys |
-        ForEach-Object { Get-ItemProperty -LiteralPath $_ -ErrorAction SilentlyContinue } |
-        Where-Object {
-            -not [string]::IsNullOrWhiteSpace($_.InstallLocation) -and
-            $candidate.StartsWith([IO.Path]::GetFullPath($_.InstallLocation), [StringComparison]::OrdinalIgnoreCase)
-        } |
-        Select-Object -First 1
-    if ($null -eq $installation -or $installation.DisplayVersion -ne $requiredInnoSetupVersion) {
-        $actualVersion = if ($null -eq $installation) { 'unknown' } else { $installation.DisplayVersion }
-        throw "Inno Setup version '$actualVersion' was found; required version is '$requiredInnoSetupVersion'."
-    }
-
-    Write-Host "Inno Setup: $($installation.DisplayVersion) ($candidate)"
-    return $candidate
-}
-
 function Stop-CodexHpProcesses {
     $processes = @(Get-Process -Name 'CodexHp' -ErrorAction SilentlyContinue)
     foreach ($process in $processes) {
@@ -308,7 +265,9 @@ try {
     $sdkVersion = Get-CheckedCommandOutput $dotnet @('--version') 'Unable to select a .NET SDK using global.json.'
     Write-Host ".NET SDK: $sdkVersion"
 
-    $resolvedCompilerPath = Get-InnoSetupCompiler
+    $compilerResolver = Join-Path $PSScriptRoot 'Resolve-InnoSetupCompiler.ps1'
+    $resolvedCompilerPath = & $compilerResolver -CompilerPath $CompilerPath -RequiredVersion $requiredInnoSetupVersion
+    Write-Host "Inno Setup: $requiredInnoSetupVersion ($resolvedCompilerPath)"
 
     $ghVersionText = Get-CheckedCommandOutput gh @('--version') 'Unable to read the GitHub CLI version.'
     if ($ghVersionText -notmatch '^gh version ([0-9]+\.[0-9]+\.[0-9]+)') {
